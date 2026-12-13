@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHRISTMAS WORLD REALISTIC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font-family:Arial;background:#a9c5d9}
+#menu{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:white;background:linear-gradient(#10243dcc,#101c2bee)}
+h1{font-size:clamp(30px,6vw,65px);letter-spacing:3px}
+button{padding:16px 38px;border:0;border-radius:8px;background:#a91f32;color:white;font-size:20px;cursor:pointer}
+#instructions{line-height:1.9}
+#hud{position:fixed;top:15px;left:15px;color:white;text-shadow:0 2px 5px #000;pointer-events:none}
+#crosshair{position:fixed;left:50%;top:50%;width:6px;height:6px;background:white;border-radius:50%;box-shadow:0 0 4px black;pointer-events:none}
+#credit{position:fixed;right:12px;bottom:10px;color:white;text-shadow:0 1px 4px black;font-size:12px}
+</style>
+</head>
+<body>
+<div id="menu">
+<h1>CHRISTMAS WORLD</h1>
+<p>Fedezd fel a havas karácsonyi világot!</p>
+<button id="start">JÁTÉK INDÍTÁSA</button>
+<p id="instructions">
+WASD – mozgás<br>
+Egér – körbenézés<br>
+SPACE – ugrás<br>
+SHIFT – futás<br>
+CTRL – guggolás<br>
+ESC – szünet
+</p>
+<p>Created by banzragch-shine</p>
+</div>
+<div id="hud">CHRISTMAS WORLD REALISTIC</div>
+<div id="crosshair"></div>
+<div id="credit">Created by banzragch-shine</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {PointerLockControls} from 'three/addons/controls/PointerLockControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9dbbd1);
+scene.fog=new THREE.Fog(0xc5d8e6,45,190);
+
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,500);
+camera.position.set(0,1.7,12);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdcecff,0x69717a,2));
+
+const sun=new THREE.DirectionalLight(0xffedcf,2.5);
+sun.position.set(-35,60,30);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-100;
+sun.shadow.camera.right=100;
+sun.shadow.camera.top=100;
+sun.shadow.camera.bottom=-100;
+scene.add(sun);
+
+const controls=new PointerLockControls(camera,document.body);
+
+const snowMaterial=new THREE.MeshStandardMaterial({
+ color:0xe9f1f5,roughness:.95
+});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),snowMaterial);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Távoli havas hegyek
+for(let i=0;i<24;i++){
+ const mountain=new THREE.Mesh(
+  new THREE.ConeGeometry(9+Math.random()*12,25+Math.random()*22,8),
+  new THREE.MeshStandardMaterial({color:0xc9d8e4,roughness:1})
+ );
+ mountain.position.set((Math.random()-.5)*230,12,(Math.random()-.5)*230-65);
+ mountain.castShadow=true;
+ scene.add(mountain);
+}
+
+// Valódi, CC0 havas fenyőmodell betöltése
+const loader=new GLTFLoader();
+const treeURL='https://tevy.dev/models/snowy-pine/v1/lod0.glb';
+let treeTemplate=null;
+
+loader.load(treeURL,gltf=>{
+ treeTemplate=gltf.scene;
+ treeTemplate.traverse(o=>{
+  if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+ });
+ for(let i=0;i<95;i++){
+  const tree=treeTemplate.clone(true);
+  const x=(Math.random()-.5)*190;
+  const z=(Math.random()-.5)*190;
+  if(Math.abs(x)<13&&Math.abs(z)<13)continue;
+  const scale=.65+Math.random()*.55;
+  tree.scale.setScalar(scale);
+  tree.position.set(x,0,z);
+  tree.rotation.y=Math.random()*Math.PI*2;
+  scene.add(tree);
+ }
+},undefined,error=>{
+ console.error('A fenyőmodell nem töltődött be:',error);
+});
+
+// Havas faház
+const cabin=new THREE.Group();
+const wood=new THREE.MeshStandardMaterial({color:0x76503a,roughness:.9});
+const roofMat=new THREE.MeshStandardMaterial({color:0x443b39,roughness:1});
+const wall=new THREE.Mesh(new THREE.BoxGeometry(10,5.5,8),wood);
+wall.position.y=2.75;
+wall.castShadow=true;
+wall.receiveShadow=true;
+cabin.add(wall);
+
+const roof=new THREE.Mesh(new THREE.ConeGeometry(7.5,4,4),roofMat);
+roof.rotation.y=Math.PI/4;
+roof.position.y=7.1;
+roof.scale.z=.8;
+roof.castShadow=true;
+cabin.add(roof);
+
+const white=new THREE.MeshStandardMaterial({color:0xf4f7f8});
+const roofSnow=new THREE.Mesh(new THREE.BoxGeometry(10.5,.25,9),white);
+roofSnow.position.y=8.1;
+roofSnow.castShadow=true;
+cabin.add(roofSnow);
+
+const door=new THREE.Mesh(
+ new THREE.BoxGeometry(1.6,3,.2),
+ new THREE.MeshStandardMaterial({color:0x35241c})
+);
+door.position.set(0,1.5,4.1);
+cabin.add(door);
+
+const windowMat=new THREE.MeshStandardMaterial({
+ color:0xffc66c,emissive:0xff9b32,emissiveIntensity:1.5
+});
+for(const x of [-3,3]){
+ const win=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,.2),windowMat);
+ win.position.set(x,3.5,4.1);
+ cabin.add(win);
+}
+cabin.position.set(0,0,-28);
+scene.add(cabin);
+
+const houseLight=new THREE.PointLight(0xffad55,30,35);
+houseLight.position.set(0,5,-23);
+scene.add(houseLight);
+
+// Hóesés
+const count=3500;
+const positions=new Float32Array(count*3);
+for(let i=0;i<count;i++){
+ positions[i*3]=(Math.random()-.5)*150;
+ positions[i*3+1]=Math.random()*55;
+ positions[i*3+2]=(Math.random()-.5)*150;
+}
+const snowGeo=new THREE.BufferGeometry();
+snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({
+ color:0xffffff,size:.16,transparent:true,opacity:.85
+}));
+scene.add(snow);
+
+// Irányítás
+const keys={};
+let velocityY=0;
+let grounded=true;
+let crouch=false;
+const clock=new THREE.Clock();
+
+addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(e.code==='Space')e.preventDefault();
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+
+document.getElementById('start').onclick=()=>controls.lock();
+
+controls.addEventListener('lock',()=>{
+ document.getElementById('menu').style.display='none';
+});
+controls.addEventListener('unlock',()=>{
+ document.getElementById('menu').style.display='flex';
+});
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+
+ if(controls.isLocked){
+  crouch=!!(keys.ControlLeft||keys.ControlRight);
+  const height=crouch?1.05:1.7;
+
+  const forward=new THREE.Vector3();
+  camera.getWorldDirection(forward);
+  forward.y=0;
+  forward.normalize();
+
+  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+  const direction=new THREE.Vector3();
+
+  if(keys.KeyW)direction.add(forward);
+  if(keys.KeyS)direction.sub(forward);
+  if(keys.KeyA)direction.sub(right);
+  if(keys.KeyD)direction.add(right);
+
+  if(direction.lengthSq()>0){
+   direction.normalize();
+   const speed=crouch?2.1:(keys.ShiftLeft||keys.ShiftRight?9:5);
+   controls.getObject().position.addScaledVector(direction,speed*dt);
+  }
+
+  if(keys.Space&&grounded&&!crouch){
+   velocityY=7;
+   grounded=false;
+  }
+
+  velocityY-=19*dt;
+  camera.position.y+=velocityY*dt;
+  if(camera.position.y<height){
+   camera.position.y=height;
+   velocityY=0;
+   grounded=true;
+  }
+
+  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-110,110);
+  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-110,110);
+ }
+
+ const p=snowGeo.attributes.position;
+ for(let i=0;i<count;i++){
+  p.array[i*3+1]-=dt*2.5;
+  p.array[i*3]-=dt*.3;
+  if(p.array[i*3+1]<0){
+   p.array[i*3+1]=55;
+   p.array[i*3]=(Math.random()-.5)*150;
+   p.array[i*3+2]=(Math.random()-.5)*150;
+  }
+ }
+ p.needsUpdate=true;
+
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
